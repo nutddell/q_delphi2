@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>niti-mng | แบบสอบถาม Delphi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --y50: #fefce8; --y100: #fef9c3; --y200: #fef08a; --y300: #fde047;
+      --y400: #facc15; --y500: #eab308; --y600: #ca8a04; --y700: #a16207; --y900: #713f12;
+      --ink: #3f2d05; --muted: #7c6a3a; --line: #f3e3a0; --ok: #15803d; --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Sarabun', sans-serif; font-size: 16px; color: var(--ink);
+           background: linear-gradient(180deg, var(--y100), var(--y50) 320px); line-height: 1.6; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    header.top { background: linear-gradient(135deg, var(--y400), var(--y300)); border-radius: 16px;
+                 padding: 22px 20px; box-shadow: 0 6px 20px rgba(161,98,7,.18); margin-bottom: 18px; }
+    header.top h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.4; }
+    header.top p { margin: 0; color: var(--y900); }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+            margin-bottom: 16px; box-shadow: 0 2px 8px rgba(161,98,7,.06); }
+    .card h2 { margin: 0 0 10px; font-size: 19px; color: var(--y900); border-left: 6px solid var(--y400); padding-left: 10px; }
+    label { font-weight: 600; display: block; margin: 10px 0 4px; }
+    input[type=text], textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #ead98f; border-radius: 10px;
+      font: inherit; background: var(--y50); color: var(--ink); }
+    input:focus, textarea:focus { outline: none; border-color: var(--y500); box-shadow: 0 0 0 3px rgba(250,204,21,.35); }
+    input.missing { border-color: var(--bad); background: #fff5f5; }
+    textarea { min-height: 44px; resize: vertical; }
+    .btn { display: inline-block; border: 0; border-radius: 10px; padding: 11px 22px; font: inherit; font-weight: 700;
+           background: var(--y400); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--y600); }
+    .btn:hover { background: var(--y300); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn.ghost { background: #fff; border: 1.5px solid var(--y500); box-shadow: none; }
+    .msg { margin-top: 10px; padding: 10px 12px; border-radius: 10px; display: none; }
+    .msg.err { display: block; background: #fef2f2; color: var(--bad); border: 1px solid #fecaca; }
+    .login-box { max-width: 420px; margin: 30px auto; }
+    .userbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+               background: var(--y200); border-radius: 12px; padding: 8px 14px; margin-bottom: 14px; }
+    .crit { margin: 6px 0 0; padding-left: 20px; }
+    .scale { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .scale span { background: var(--y100); border: 1px solid var(--y300); border-radius: 999px; padding: 2px 12px; font-size: 15px; }
+    .scale b { color: var(--y900); }
+    .p1 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+    .tbl { border: 1px solid #e7d27a; border-radius: 12px; overflow: hidden; background: #fff; }
+    .tr { display: grid; grid-template-columns: 52px minmax(0,1fr) repeat(5, 58px) 190px; border-top: 1px solid var(--line); }
+    .tr > div { padding: 8px; border-left: 1px solid var(--line); }
+    .tr > div:first-child { border-left: 0; }
+    .th { background: var(--y300); font-weight: 700; text-align: center; border-top: 0; }
+    .th > div { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.25; }
+    .th small { font-weight: 600; font-size: 11px; white-space: nowrap; }
+    .th .span5 { grid-column: span 5; }
+    .row-mc { background: var(--y200); font-weight: 700; padding: 9px 12px; border-top: 1px solid #e7d27a; }
+    .row-mc b { display: inline-block; min-width: 52px; }
+    .row-g { background: var(--y50); font-weight: 700; color: var(--y700); padding: 6px 12px; border-top: 1px solid var(--line); }
+    .row-g b { display: inline-block; min-width: 40px; }
+    .tr.item:nth-of-type(even) { background: #fffdf5; }
+    .tr.item.missing { background: #fff1f1; }
+    .tr.item.missing .cell-r span { border-color: #fca5a5; }
+    .no { text-align: center; font-weight: 700; }
+    .cell-r { display: flex; align-items: center; justify-content: center; padding: 4px !important; }
+    .cell-r label { margin: 0; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; }
+    .cell-r input { position: absolute; opacity: 0; pointer-events: none; }
+    .cell-r span { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+                   border: 1.5px solid #ead98f; border-radius: 50%; background: #fff; font-size: 18px; font-weight: 700;
+                   color: var(--muted); transition: all .12s; }
+    .cell-r span em { display: none; font-style: normal; font-size: 13px; font-weight: 600; }
+    .cell-r label:hover span { border-color: var(--y500); color: var(--ink); }
+    .cell-r input:checked + span { background: var(--y400); border-color: var(--y600); color: var(--ink); transform: scale(1.08); }
+    .cell-r input:focus-visible + span { box-shadow: 0 0 0 3px rgba(250,204,21,.6); }
+    .cell-c textarea { min-height: 44px; font-size: 14px; padding: 6px 8px; }
+    .progress { position: sticky; top: 0; z-index: 5; background: var(--y50); padding: 8px 0; }
+    .bar { height: 10px; background: var(--y100); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+    .bar > div { height: 100%; width: 0; background: var(--y500); transition: width .2s; }
+    .progress small { color: var(--muted); }
+    .center { text-align: center; }
+    .done-icon { font-size: 56px; }
+    .hidden { display: none !important; }
+    .loading { position: fixed; inset: 0; background: rgba(254,252,232,.8); display: flex; align-items: center;
+               justify-content: center; z-index: 50; font-weight: 700; }
+    .spin { width: 42px; height: 42px; border: 5px solid var(--y200); border-top-color: var(--y500); border-radius: 50%;
+            animation: s 1s linear infinite; margin-right: 12px; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    @media (max-width: 700px) {
+      header.top h1 { font-size: 18px; }
+      .p1 { grid-template-columns: 1fr; }
+      .th { display: none; }
+      .tr.item { grid-template-columns: 36px repeat(5, 1fr); }
+      .tr.item > .txt { grid-column: 2 / 7; }
+      .tr.item > .no { grid-row: 1 / 3; }
+      .tr.item > .cell-r { border-top: 1px dashed var(--line); padding: 6px 2px !important; }
+      .tr.item > .cell-c { grid-column: 1 / 7; border-left: 0; border-top: 1px dashed var(--line); }
+      .cell-r span { width: 100%; max-width: 64px; height: auto; border-radius: 10px; flex-direction: column; padding: 4px 1px; line-height: 1.2; }
+      .cell-r span em { display: block; font-size: 11px; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>แบบสอบถามความคิดเห็นของผู้เชี่ยวชาญ (เทคนิคเดลฟาย)</h1>
+    <p>เรื่อง การพัฒนารูปแบบศักยภาพของผู้จัดการนิติบุคคลในการบริหารระบบการดูแลอาคารที่พักอาศัยในยุคเศรษฐกิจดิจิทัล</p>
+  </header>
+
+  <!-- Login -->
+  <section id="loginView">
+    <div class="card">
+      <p>ผู้วิจัยมีวัตถุประสงค์ในการจัดทำแบบสอบถามฉบับนี้ขึ้น เพื่อศึกษาวิจัยเกี่ยวกับการพัฒนารูปแบบศักยภาพของผู้จัดการนิติบุคคลในการบริหารระบบการดูแลอาคารที่พักอาศัยในยุคเศรษฐกิจดิจิทัล ซึ่งเป็นส่วนหนึ่งของการทำวิทยานิพนธ์ สาขาวิชาการพัฒนาธุรกิจอุตสาหกรรมและทรัพยากรมนุษย์ คณะพัฒนาธุรกิจและอุตสาหกรรม มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ</p>
+      <p>แบบสอบถามนี้เป็นเครื่องมือเพื่อรวบรวมความคิดเห็นของผู้เชี่ยวชาญด้วยเทคนิคเดลฟาย เกี่ยวกับระดับความสำคัญของรายการศักยภาพของผู้จัดการนิติบุคคลในการบริหารระบบการดูแลอาคารที่พักอาศัยในยุคเศรษฐกิจดิจิทัล</p>
+      <p><b>ขอให้ท่านโปรดเลือกระดับความสำคัญของแต่ละรายการตามความคิดเห็นของท่าน โดยใช้เกณฑ์ดังนี้</b></p>
+      <div class="scale">
+        <span><b>5</b> = สำคัญมากที่สุด</span>
+        <span><b>4</b> = สำคัญมาก</span>
+        <span><b>3</b> = สำคัญปานกลาง</span>
+        <span><b>2</b> = สำคัญน้อย</span>
+        <span><b>1</b> = สำคัญน้อยที่สุด</span>
+      </div>
+      <p style="margin-top:14px">ผู้วิจัยขอขอบพระคุณท่านเป็นอย่างสูงที่กรุณาสละเวลาในการตอบแบบสอบถามฉบับนี้</p>
+      <p style="text-align:right">นายพยัคฆ์ อุ่นใหม่ (ผู้วิจัย)<br>นักศึกษาปริญญาเอก สาขาวิชาการพัฒนาธุรกิจอุตสาหกรรมและทรัพยากรมนุษย์<br>คณะพัฒนาธุรกิจและอุตสาหกรรม มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ</p>
+    </div>
+    <div class="card login-box">
+      <h2>เข้าสู่ระบบผู้เชี่ยวชาญ</h2>
+      <form id="loginForm" autocomplete="off">
+        <label for="user">ชื่อผู้ใช้</label>
+        <input type="text" id="user" placeholder="niti01 - niti21" required>
+        <div style="margin-top:14px"><button class="btn" type="submit" id="loginBtn">เข้าสู่ระบบ</button></div>
+        <div id="loginMsg" class="msg"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Already submitted -->
+  <section id="dupView" class="card center hidden">
+    <div class="done-icon">⚠️</div>
+    <h2 style="border:0;padding:0">ท่านได้ตอบแบบสอบถามแล้ว</h2>
+    <p>ผู้ใช้ <b class="whoami"></b> ได้ส่งแบบสอบถามเรียบร้อยแล้ว ระบบไม่อนุญาตให้ตอบซ้ำ</p>
+    <button class="btn ghost" onclick="logout()">ออกจากระบบ</button>
+  </section>
+
+  <!-- Done -->
+  <section id="doneView" class="card center hidden">
+    <div class="done-icon">✅</div>
+    <h2 style="border:0;padding:0">บันทึกคำตอบเรียบร้อยแล้ว</h2>
+    <p>ผู้วิจัยขอขอบพระคุณท่านเป็นอย่างสูงที่กรุณาสละเวลาในการตอบแบบสอบถาม</p>
+    <button class="btn ghost" onclick="logout()">ออกจากระบบ</button>
+  </section>
+
+  <!-- Survey -->
+  <section id="surveyView" class="hidden">
+    <div class="userbar">
+      <span>ผู้ใช้: <b class="whoami"></b></span>
+      <button class="btn ghost" type="button" onclick="logout()" style="padding:6px 14px">ออกจากระบบ</button>
+    </div>
+
+    <div class="card">
+      <h2>คำชี้แจงในการทำแบบสอบถาม</h2>
+      <p>1. แบบสอบถามชุดนี้มีแบ่งออกเป็น 3 ส่วน ได้แก่<br>
+        &nbsp;&nbsp;&nbsp;ส่วนที่ 1 ข้อมูลพื้นฐานทั่วไปของผู้ตอบแบบสอบถาม<br>
+        &nbsp;&nbsp;&nbsp;ส่วนที่ 2 ข้อคำถามปลายปิดเกี่ยวกับรายการศักยภาพของผู้จัดการนิติบุคคลในการบริหารระบบการดูแลอาคารที่พักอาศัยในยุคเศรษฐกิจดิจิทัล จำนวน 5 องค์ประกอบ 75 ข้อ<br>
+        &nbsp;&nbsp;&nbsp;ส่วนที่ 3 ข้อเสนอแนะเพิ่มเติมของผู้เชี่ยวชาญ</p>
+      <p>2. โปรดตอบคำถามในแบบสอบถามทุกข้อ</p>
+      <p>3. กรอบการจำแนก K = ความรู้และความเข้าใจ | S = ทักษะและความสามารถ | A = คุณลักษณะและพฤติกรรม | I = ศักยภาพเชิงบูรณาการและการตัดสินใจ<br>
+        &nbsp;&nbsp;&nbsp;หมายเหตุ I ไม่ใช่องค์ประกอบทฤษฎีที่ใช้แทน KSA แต่เป็นระดับการประยุกต์ใช้ KSA ร่วมกับการวิเคราะห์การตัดสินใจ การบริหารความเสี่ยง และการพัฒนางาน</p>
+      <div class="scale">
+        <span><b>5</b> = สำคัญมากที่สุด</span><span><b>4</b> = สำคัญมาก</span><span><b>3</b> = สำคัญปานกลาง</span>
+        <span><b>2</b> = สำคัญน้อย</span><span><b>1</b> = สำคัญน้อยที่สุด</span>
+      </div>
+    </div>
+
+    <div class="progress">
+      <div class="bar"><div id="barFill"></div></div>
+      <small id="progText">ตอบแล้ว 0 / 75 ข้อ</small>
+    </div>
+
+    <form id="surveyForm">
+      <div class="card">
+        <h2>ส่วนที่ 1 ข้อมูลพื้นฐานทั่วไปของผู้ตอบแบบสอบถาม</h2>
+        <div id="part1" class="p1"></div>
+      </div>
+
+      <div class="card">
+        <h2>ส่วนที่ 2 ข้อคำถามปลายปิดเกี่ยวกับรายการศักยภาพของผู้จัดการนิติบุคคลในการบริหารระบบการดูแลอาคารที่พักอาศัยในยุคเศรษฐกิจดิจิทัล</h2>
+        <div class="tbl">
+          <div class="tr th">
+            <div>ที่</div><div>รายการ</div>
+            <div><span>5</span><small>มากที่สุด</small></div>
+            <div><span>4</span><small>มาก</small></div>
+            <div><span>3</span><small>ปานกลาง</small></div>
+            <div><span>2</span><small>น้อย</small></div>
+            <div><span>1</span><small>น้อยที่สุด</small></div>
+            <div>ข้อเสนอแนะหรือข้อคิดเห็นเพิ่มเติม</div>
+          </div>
+          <div id="part2"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>ส่วนที่ 3 ข้อเสนอแนะเพิ่มเติมของผู้เชี่ยวชาญเกี่ยวกับศักยภาพของผู้จัดการนิติบุคคลในการบริหารระบบการดูแลอาคารที่พักอาศัยในยุคเศรษฐกิจดิจิทัล</h2>
+        <textarea id="part3" rows="6"></textarea>
+      </div>
+
+      <div class="card">
+        <label for="expertName">ลงชื่อ ผู้เชี่ยวชาญ (ชื่อ - นามสกุล)</label>
+        <input type="text" id="expertName">
+        <div style="margin-top:14px"><button class="btn" type="submit" id="submitBtn">ส่งแบบสอบถาม</button></div>
+        <div id="submitMsg" class="msg"></div>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="loading" class="loading hidden"><div class="spin"></div><span id="loadingText">กำลังโหลด...</span></div>
+
+<script>
+  var session = { user: '' };
+  var itemIds = [], infoIds = [];
+  var LEVELS = [[5, 'มากที่สุด'], [4, 'มาก'], [3, 'ปานกลาง'], [2, 'น้อย'], [1, 'น้อยที่สุด']];
+
+  function $(id) { return document.getElementById(id); }
+  function show(view) {
+    ['loginView', 'dupView', 'doneView', 'surveyView'].forEach(function (v) {
+      $(v).classList.toggle('hidden', v !== view);
+    });
+    window.scrollTo(0, 0);
+  }
+  function loading(on, text) {
+    $('loading').classList.toggle('hidden', !on);
+    if (text) $('loadingText').textContent = text;
+  }
+  function setMsg(el, type, text) { el.className = 'msg ' + type; el.textContent = text; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function itemHtml(id, label, text) {
+    var opts = LEVELS.map(function (o) {
+      return '<div class="cell-r"><label title="' + o[0] + ' = ' + o[1] + '"><input type="radio" name="r_' + id + '" value="' + o[0] + '">' +
+        '<span>' + o[0] + '<em>' + o[1] + '</em></span></label></div>';
+    }).join('');
+    return '<div class="tr item" id="it_' + id + '">' +
+      '<div class="no">' + label + '</div><div class="txt">' + esc(text) + '</div>' + opts +
+      '<div class="cell-c"><textarea name="c_' + id + '" rows="1" placeholder="ข้อเสนอแนะ"></textarea></div>' +
+      '</div>';
+  }
+
+  function render(q) {
+    itemIds = []; infoIds = [];
+    var h1 = '';
+    q.part1.forEach(function (t, i) {
+      var id = 'p1_' + (i + 1); infoIds.push(id);
+      h1 += '<div><label for="' + id + '">' + (i + 1) + '. ' + esc(t) + '</label>' +
+            '<input type="text" id="' + id + '" name="' + id + '"></div>';
+    });
+    $('part1').innerHTML = h1;
+
+    var h2 = '', no = 0;
+    q.part2.forEach(function (mc) {
+      h2 += '<div class="row-mc"><b>' + mc.code + '</b> ' + esc(mc.name) + '</div>';
+      mc.groups.forEach(function (gr) {
+        h2 += '<div class="row-g"><b>' + gr.g + '</b>' + esc(q.groupNames[gr.g]) + '</div>';
+        gr.items.forEach(function (t) {
+          no++; var id = 'p2_' + no; itemIds.push(id);
+          h2 += itemHtml(id, no, t);
+        });
+      });
+    });
+    $('part2').innerHTML = h2;
+    restoreDraft();
+    updateProgress();
+  }
+
+  function collect() {
+    var f = $('surveyForm'), ratings = {}, comments = {}, info = {};
+    infoIds.forEach(function (id) { info[id] = $(id).value; });
+    itemIds.forEach(function (id) {
+      var c = f.querySelector('input[name="r_' + id + '"]:checked');
+      ratings[id] = c ? c.value : '';
+      comments[id] = f.elements['c_' + id].value;
+    });
+    return { info: info, ratings: ratings, comments: comments, part3: $('part3').value, name: $('expertName').value };
+  }
+
+  function updateProgress() {
+    var d = collect(), n = 0;
+    itemIds.forEach(function (id) {
+      if (d.ratings[id] !== '') { n++; $('it_' + id).classList.remove('missing'); }
+    });
+    infoIds.forEach(function (id) { if (d.info[id].trim()) $(id).classList.remove('missing'); });
+    $('barFill').style.width = (itemIds.length ? n / itemIds.length * 100 : 0) + '%';
+    $('progText').textContent = 'ตอบแล้ว ' + n + ' / ' + itemIds.length + ' ข้อ';
+  }
+
+  function draftKey() { return 'niti-mng-delphi2-draft-' + session.user; }
+  function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(collect())); } catch (e) {} }
+  function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
+  function restoreDraft() {
+    var d; try { d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { d = null; }
+    if (!d) return;
+    var f = $('surveyForm');
+    infoIds.forEach(function (id) { if (d.info && d.info[id]) $(id).value = d.info[id]; });
+    itemIds.forEach(function (id) {
+      if (d.ratings && d.ratings[id]) {
+        var el = f.querySelector('input[name="r_' + id + '"][value="' + d.ratings[id] + '"]');
+        if (el) el.checked = true;
+      }
+      if (d.comments && d.comments[id]) f.elements['c_' + id].value = d.comments[id];
+    });
+    $('part3').value = d.part3 || '';
+    $('expertName').value = d.name || '';
+  }
+
+  $('surveyForm').addEventListener('change', function () { updateProgress(); saveDraft(); });
+  $('surveyForm').addEventListener('input', saveDraft);
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var u = $('user').value.trim().toLowerCase();
+    $('loginBtn').disabled = true; loading(true, 'กำลังตรวจสอบ...');
+    google.script.run
+      .withSuccessHandler(function (res) {
+        $('loginBtn').disabled = false;
+        session.user = res.user;
+        Array.prototype.forEach.call(document.querySelectorAll('.whoami'), function (el) { el.textContent = res.user; });
+        if (res.submitted) { loading(false); show('dupView'); return; }
+        loading(true, 'กำลังโหลดแบบสอบถาม...');
+        google.script.run
+          .withSuccessHandler(function (q) { render(q); loading(false); show('surveyView'); })
+          .withFailureHandler(function (err) { loading(false); setMsg($('loginMsg'), 'err', err.message || err); })
+          .getQuestions();
+      })
+      .withFailureHandler(function (err) {
+        $('loginBtn').disabled = false; loading(false);
+        setMsg($('loginMsg'), 'err', err.message || err);
+      })
+      .delphiLogin(u);
+  });
+
+  $('surveyForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = collect();
+    var missInfo = infoIds.filter(function (id) { return !d.info[id].trim(); });
+    infoIds.forEach(function (id) { $(id).classList.toggle('missing', missInfo.indexOf(id) !== -1); });
+    if (missInfo.length) {
+      setMsg($('submitMsg'), 'err', 'กรุณากรอกข้อมูลส่วนที่ 1 ให้ครบ (กรอบสีแดง)');
+      $(missInfo[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); $(missInfo[0]).focus();
+      return;
+    }
+    var missing = itemIds.filter(function (id) { return d.ratings[id] === ''; });
+    itemIds.forEach(function (id) { $('it_' + id).classList.toggle('missing', missing.indexOf(id) !== -1); });
+    if (missing.length) {
+      setMsg($('submitMsg'), 'err', 'ยังไม่ได้เลือกระดับความสำคัญอีก ' + missing.length + ' ข้อ (แถวสีแดง)');
+      $('it_' + missing[0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (!d.name.trim()) { setMsg($('submitMsg'), 'err', 'กรุณากรอกชื่อผู้เชี่ยวชาญ'); $('expertName').focus(); return; }
+    if (!confirm('ยืนยันการส่งแบบสอบถาม? (ส่งได้เพียงครั้งเดียว)')) return;
+    $('submitBtn').disabled = true; loading(true, 'กำลังบันทึก...');
+    google.script.run
+      .withSuccessHandler(function (res) {
+        loading(false); $('submitBtn').disabled = false;
+        if (res.ok) { clearDraft(); show('doneView'); }
+        else if (res.duplicate) { clearDraft(); show('dupView'); }
+        else setMsg($('submitMsg'), 'err', res.message);
+      })
+      .withFailureHandler(function (err) {
+        loading(false); $('submitBtn').disabled = false;
+        setMsg($('submitMsg'), 'err', err.message || err);
+      })
+      .delphiSubmit(session.user, d);
+  });
+
+  function logout() {
+    session = { user: '' };
+    $('user').value = ''; $('loginMsg').className = 'msg';
+    $('part1').innerHTML = ''; $('part2').innerHTML = ''; $('part3').value = ''; $('expertName').value = '';
+    $('submitMsg').className = 'msg';
+    show('loginView');
+  }
+</script>
+</body>
+</html>

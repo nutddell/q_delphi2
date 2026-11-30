@@ -188,9 +188,14 @@ function authorize() {
 }
 
 // ===== Web App =====
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('niti-mng | แบบประเมิน IOC')
+/**
+ * แบบประเมิน IOC     : URL เว็บแอป
+ * แบบสอบถาม Delphi   : URL เว็บแอป + ?page=delphi2
+ */
+function doGet(e) {
+  var isDelphi = e && e.parameter && e.parameter.page === 'delphi2';
+  return HtmlService.createHtmlOutputFromFile(isDelphi ? 'delphi2' : 'index')
+    .setTitle(isDelphi ? 'niti-mng | แบบสอบถาม Delphi' : 'niti-mng | แบบประเมิน IOC')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -466,4 +471,155 @@ function updateSummary() {
   sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold').setBackground('#fde047');
   sh.setFrozenRows(1);
   sh.setColumnWidth(5, 480);
+}
+
+
+// =====================================================================
+// ===== แบบสอบถามเทคนิคเดลฟาย (delphi2.html) : Likert 5 ระดับ =====
+// =====================================================================
+var DELPHI = {
+  users: (function () {
+    var u = [];
+    for (var i = 1; i <= 21; i++) u.push('niti' + (i < 10 ? '0' + i : i));
+    return u;
+  })(),
+  sheetStatus: 'delphi2_status',
+  sheetResponses: 'delphi2_responses',
+  sheetSummary: 'delphi2_summary',
+  // เกณฑ์ฉันทามติ (ปรับได้)
+  medianMin: 3.50,
+  iqrMax: 1.50
+};
+var DELPHI_STATUS_HEADER = ['username', 'status', 'ชื่อผู้เชี่ยวชาญ', 'เวลาที่ส่ง'];
+
+function delphiUser_(user) {
+  user = normUser_(user);
+  if (DELPHI.users.indexOf(user) === -1) throw new Error('ไม่พบชื่อผู้ใช้นี้ในระบบ (ใช้ niti01 - niti21)');
+  return user;
+}
+
+function delphiStatusSheet_() {
+  var ss = getSpreadsheet_();
+  var sh = ss.getSheetByName(DELPHI.sheetStatus);
+  if (!sh) {
+    sh = ss.insertSheet(DELPHI.sheetStatus);
+    sh.getRange(1, 1, 1, DELPHI_STATUS_HEADER.length).setValues([DELPHI_STATUS_HEADER])
+      .setFontWeight('bold').setBackground('#fde047');
+    sh.setFrozenRows(1);
+  }
+  var last = sh.getLastRow();
+  var have = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return normUser_(r[0]); }) : [];
+  var add = DELPHI.users.filter(function (u) { return have.indexOf(u) === -1; })
+    .map(function (u) { return [u, 'ยังไม่ตอบ', '', '']; });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add);
+  return sh;
+}
+
+function delphiHasSubmitted_(sh, user) {
+  var row = findStatusRow_(sh, user);
+  return row > 0 && String(sh.getRange(row, 2).getValue()) === 'ตอบแล้ว';
+}
+
+function delphiResponseSheet_() {
+  var ss = getSpreadsheet_();
+  var sh = ss.getSheetByName(DELPHI.sheetResponses);
+  if (!sh) {
+    sh = ss.insertSheet(DELPHI.sheetResponses);
+    var header = ['timestamp', 'username', 'ชื่อผู้เชี่ยวชาญ'];
+    PART1.forEach(function (t, i) { header.push('ส่วนที่1 ข้อ' + (i + 1) + ' ' + t); });
+    getItems_().filter(function (it) { return it.part === 2; }).forEach(function (it) {
+      header.push('ส่วนที่2 ข้อ' + it.no + ' (1-5)');
+      header.push('ส่วนที่2 ข้อ' + it.no + ' ข้อเสนอแนะ');
+    });
+    header.push('ส่วนที่3 ข้อเสนอแนะเพิ่มเติม');
+    sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#fde047');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** เรียกจาก delphi2.html: เข้าสู่ระบบและตรวจการตอบซ้ำ */
+function delphiLogin(user) {
+  user = delphiUser_(user);
+  return { ok: true, user: user, submitted: delphiHasSubmitted_(delphiStatusSheet_(), user) };
+}
+
+/** เรียกจาก delphi2.html: บันทึกคำตอบ */
+function delphiSubmit(user, payload) {
+  user = delphiUser_(user);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var st = delphiStatusSheet_();
+    if (delphiHasSubmitted_(st, user)) {
+      return { ok: false, duplicate: true, message: 'ผู้ใช้ ' + user + ' ได้ตอบแบบสอบถามแล้ว ไม่สามารถตอบซ้ำได้' };
+    }
+    var name = String(payload.name || '').trim();
+    if (!name) throw new Error('กรุณากรอกชื่อผู้เชี่ยวชาญ');
+    var row = [new Date(), user, name];
+    PART1.forEach(function (t, i) {
+      var v = String((payload.info && payload.info['p1_' + (i + 1)]) || '').trim();
+      if (!v) throw new Error('กรุณากรอกส่วนที่ 1 ข้อ ' + (i + 1) + ' ' + t);
+      row.push(v);
+    });
+    getItems_().filter(function (it) { return it.part === 2; }).forEach(function (it) {
+      var raw = payload.ratings ? payload.ratings[it.id] : null;
+      var v = Number(raw);
+      if (raw === '' || raw == null || [1, 2, 3, 4, 5].indexOf(v) === -1) {
+        throw new Error('ยังไม่ได้เลือกระดับความสำคัญในส่วนที่ 2 ข้อ ' + it.no);
+      }
+      row.push(v);
+      row.push(String((payload.comments && payload.comments[it.id]) || '').trim());
+    });
+    row.push(String(payload.part3 || '').trim());
+    delphiResponseSheet_().appendRow(row);
+    var r = findStatusRow_(st, user);
+    if (r < 0) { r = st.getLastRow() + 1; st.getRange(r, 1).setValue(user); }
+    st.getRange(r, 2, 1, 3).setValues([['ตอบแล้ว', name, new Date()]]);
+    SpreadsheetApp.flush();
+    try { updateDelphiSummary(); } catch (e) { console.error(e); }
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** ควอไทล์แบบ Excel QUARTILE.INC */
+function quantile_(sorted, q) {
+  if (!sorted.length) return '';
+  var pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+/** สรุปสถิติรายข้อ: Mean, SD, Median, Q1, Q3, IQR และผลฉันทามติ (รันเองได้) */
+function updateDelphiSummary() {
+  var ss = getSpreadsheet_();
+  var rs = delphiResponseSheet_();
+  var last = rs.getLastRow();
+  var data = last >= 2 ? rs.getRange(2, 1, last - 1, rs.getLastColumn()).getValues() : [];
+  var sh = ss.getSheetByName(DELPHI.sheetSummary) || ss.insertSheet(DELPHI.sheetSummary);
+  sh.clear();
+  var r2 = function (x) { return x === '' ? '' : Math.round(x * 100) / 100; };
+  var out = [['องค์ประกอบ', 'กลุ่ม', 'ข้อ', 'รายการ', 'n', '5', '4', '3', '2', '1',
+              'Mean', 'SD', 'Median', 'Q1', 'Q3', 'IQR', 'ผลการพิจารณา']];
+  var startCol = 3 + PART1.length;
+  getItems_().filter(function (it) { return it.part === 2; }).forEach(function (it, idx) {
+    var col = startCol + idx * 2;
+    var vals = [];
+    data.forEach(function (r) { var v = Number(r[col]); if (v >= 1 && v <= 5) vals.push(v); });
+    vals.sort(function (a, b) { return a - b; });
+    var n = vals.length;
+    var cnt = [5, 4, 3, 2, 1].map(function (k) { return vals.filter(function (v) { return v === k; }).length; });
+    var mean = n ? vals.reduce(function (a, b) { return a + b; }, 0) / n : '';
+    var sd = n > 1 ? Math.sqrt(vals.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0) / (n - 1)) : '';
+    var med = quantile_(vals, 0.5), q1 = quantile_(vals, 0.25), q3 = quantile_(vals, 0.75);
+    var iqr = n ? q3 - q1 : '';
+    var res = n ? ((med >= DELPHI.medianMin && iqr <= DELPHI.iqrMax) ? 'มีฉันทามติ' : 'ยังไม่มีฉันทามติ') : '';
+    out.push([it.mc, it.g, it.no, it.text, n].concat(cnt).concat([r2(mean), r2(sd), r2(med), r2(q1), r2(q3), r2(iqr), res]));
+  });
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold').setBackground('#fde047');
+  sh.setFrozenRows(1);
+  sh.setColumnWidth(4, 480);
+  sh.getRange(out.length + 2, 1).setValue('เกณฑ์ฉันทามติ: Median ≥ ' + DELPHI.medianMin.toFixed(2) + ' และ IQR ≤ ' + DELPHI.iqrMax.toFixed(2));
 }
