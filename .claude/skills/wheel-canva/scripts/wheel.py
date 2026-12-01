@@ -225,6 +225,7 @@ DEFAULTS = dict(
     # arrow_style='arcs' (แบบล่าสุด): ระยะเป็น px
     arrow_style='chevron', arrow_n=4, arrow_offset=19.7, arrow_band=7, arrow_head_w=19, arrow_head_deg=3.0,
     arrow_joint_gap_deg=1.2, arrow_start=-45, arrow_single=False,
+    arrow_span_deg=40, arrow_center=0,          # ลูกศรสั้น 4 เส้น (มีหัวมีหาง ไม่ต่อกัน) กึ่งกลางที่ขวา/ล่าง/ซ้าย/บน; None = ยาวต่อกัน
     center_color='#F4B183', sep_color='#FFFFFF', sep_w=4,
     pad=10, gap_code=14,
     fs_item=(40, 20), fs_name=(40, 22), fs_code_ratio=1.18, fs_aspect_code=(96, 50), fs_aspect_name=(40, 24),
@@ -298,8 +299,12 @@ def plan(spec, opt):
         rc = RC + opt['arrow_offset']; bw = opt['arrow_band'] / 2; hw = opt['arrow_head_w'] / 2
         n = opt['arrow_n']; dh = opt['arrow_head_deg']; gap = opt['arrow_joint_gap_deg']
         segs = []
+        span = opt.get('arrow_span_deg')      # ตั้งค่า = ลูกศรสั้น (มีหัวมีหาง ไม่ต่อกัน) ยาวเท่านี้ วางกึ่งกลางที่ arrow_center
         for k in range(n):
-            s0 = opt['arrow_start'] + 360 / n * k; tip = s0 + 360 / n - gap
+            if span:
+                s0 = opt['arrow_center'] + 360 / n * k - span / 2; tip = s0 + span
+            else:
+                s0 = opt['arrow_start'] + 360 / n * k; tip = s0 + 360 / n - gap
             segs.append(arc_arrow(cx, cy, rc, bw, hw, s0, tip - dh, tip))
         if opt.get('arrow_single'):
             R = rc + hw + 1
